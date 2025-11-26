@@ -1,0 +1,61 @@
+Mesos introduced the idea of:
+
+“Two-Level Scheduling”
+
+Mesos Master: Allocates resources
+Each Framework (Hadoop, Spark, MPI): Decides how to use them
+
+Mesos acts like the kernel of a datacenter, giving apps CPU/Memory/Ports like an OS gives processes.
+
+Key innovation:
+
+→ Mesos isolates resources using Linux cgroups + containers
+→ Resources can be shared dynamically
+→ Frameworks get resource offers, not fixed machines
+
+
+
+Why it failed ?
+
+Part of it is Mesos’s design.
+
+While many container orchestrators use a centralized scheduler, Mesos uses a two-level, decentralized design, which consists of a master and framework schedulers.
+
+The master scheduler is responsible for managing resources across the entire cluster.
+
+The framework schedulers are responsible for managing resources on individual nodes and ensuring that the tasks assigned to them are running correctly.
+
+Due to this, Mesos requires a high level of expertise to set up and configure, as well as a deep understanding of distributed systems concepts.
+
+Also, it can be challenging to troubleshoot and diagnose issues with Mesos, as it involves understanding the interactions between multiple schedulers.
+
+However, the biggest issue was competition
+
+Show this :- https://www.linux.com/news/twitter-announced-switch-mesos-kubernetes/
+
+Check output here :- http://localhost:5050/#/
+
+Mesos Web UI (Visual)
+
+Open browser: http://localhost:5050
+Click "Frameworks" tab
+Click on "ProcessControlFramework"
+Click "Completed Tasks"
+Click on any task ID
+You'll see stdout and stderr with full output
+
+
+This is how code works :-
+1. Create MesosScheduler object
+2. Call subscribe() → Connect to Mesos Master
+3. Receive SUBSCRIBED event → Framework registered
+4. Continuously listen for events:
+   - OFFERS → Resources available
+   - UPDATE → Task status changed
+   - HEARTBEAT → Connection alive
+5. When offer comes → Launch tasks
+6. When tasks finish → Cleanup and exit
+
+Can use for Batch Jobs --> Mesos 
+
+

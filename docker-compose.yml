@@ -1,0 +1,72 @@
+version: '3'
+
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    hostname: zookeeper
+    container_name: mesos-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - mesos
+
+  mesos-master:
+    image: mesosphere/mesos-master:1.7.0
+    hostname: mesos-master
+    container_name: mesos-master
+    ports:
+      - "5050:5050"
+    environment:
+      MESOS_ZK: zk://zookeeper:2181/mesos
+      MESOS_QUORUM: 1
+      MESOS_CLUSTER: local-cluster
+      MESOS_HOSTNAME: 172.17.0.1
+      MESOS_WORK_DIR: /var/lib/mesos
+      MESOS_LOG_DIR: /var/log/mesos
+      MESOS_REGISTRY: in_memory
+    depends_on:
+      - zookeeper
+    networks:
+      - mesos
+    volumes:
+      - mesos-master-data:/var/lib/mesos
+
+  mesos-agent:
+    image: mesosphere/mesos-slave:1.7.0
+    hostname: mesos-agent
+    container_name: mesos-agent
+    ports:
+      - "5051:5051"
+    privileged: true
+    pid: host
+    environment:
+      MESOS_MASTER: zk://zookeeper:2181/mesos
+      MESOS_CONTAINERIZERS: mesos
+      MESOS_PORT: 5051
+      MESOS_HOSTNAME: 172.17.0.1
+      MESOS_WORK_DIR: /var/lib/mesos
+      MESOS_LOG_DIR: /var/log/mesos
+      MESOS_SYSTEMD_ENABLE_SUPPORT: "false"
+      MESOS_SWITCH_USER: "false"
+      MESOS_RESOURCES: "cpus:2;mem:2048"
+      MESOS_ISOLATION: "posix/cpu,posix/mem"
+      MESOS_LAUNCHER: "posix"
+    depends_on:
+      - zookeeper
+      - mesos-master
+    networks:
+      - mesos
+    volumes:
+      - mesos-agent-data:/var/lib/mesos
+      - /tmp/mesos:/tmp/mesos
+
+networks:
+  mesos:
+    driver: bridge
+
+volumes:
+  mesos-master-data:
+  mesos-agent-data:
